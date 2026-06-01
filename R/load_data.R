@@ -51,7 +51,15 @@ load_epicc_data <- function(
     store = store_path
     )
   
-  return(
-    epicc_data
+  cartography_data <- targets::tar_read(
+    cartography_bundle,
+    store = store_path
     )
+
+  return(
+    list(
+      epicc_data = epicc_data,
+      cartography_data = cartography_data
+    )
+  )
 }
