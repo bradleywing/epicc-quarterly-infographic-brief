@@ -12,35 +12,54 @@ load_epicc_data <- function(
       "Please define it in your .Renviron."
     )
   }
-
-  # Create a dedicated environment for setup.R
-  setup_env <- new.env(
-    parent = globalenv()
-  )
-  setup_env$etl_dir <- etl_dir
-  
-  # Source setup.R into that environment
-  sys.source(
+  # Load ETL helper environment (build subsets, fiscal date functions,
+  #   cartography files, etc.)
+  source(
     file.path(
       etl_dir,
-      "etl",
-      "setup.R"
+      "etl/setup.R"
     ),
-    envir = setup_env
+    local = environment()
   )
   
-  # Source epicc.R into the same environment
-  sys.source(
-    file.path(
-      etl_dir,
-      "etl",
-      "epicc.R"
-    ),
-    envir = setup_env
-  )
+  store_path <- file.path(
+    etl_dir,
+    "_targets"
+    )
+  
+  # Run tar_make() inside the ETL repo directory
+  old_dir <- getwd()
+  on.exit(
+    setwd(
+      old_dir
+      ),
+    add = TRUE
+    )
+  
+  setwd(
+    etl_dir
+    )
+  
+  # Ensure ETL is up to date
+  targets::tar_make(
+    store = store_path
+    )
+  
+  # Read the ETL output for BCR
+  epicc_data <- targets::tar_read(
+    epicc_etl,
+    store = store_path
+    )
+  
+  cartography_data <- targets::tar_read(
+    cartography_bundle,
+    store = store_path
+    )
 
-  # Now run the ETL from that environment
-  setup_env$run_epicc_etl(
-    setup_env$epicc_paths
+  return(
+    list(
+      epicc_data = epicc_data,
+      cartography_data = cartography_data
+    )
   )
 }

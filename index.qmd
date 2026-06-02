@@ -1,23 +1,5 @@
 ---
 title: "EPICC Quarterly Infographic Brief"
-format:
-  html:
-    theme: styles/epicc.scss
-    toc: false
-    page-layout: full
-execute:
-  echo: false
-  warning: false
-  message: false
-
-extensions:
-  - quarto-ext/fontawesome
-  - shafayetShafee/bsicons
-
-params:
-  report_date: "2026-01-01"
-  fiscal_system: "state"
-  period: "quarter"
 ---
 
 ```{r}
@@ -31,11 +13,18 @@ if (
   )
 ) {
   params <- list(
-    report_date = "2026-01-01",
-    fiscal_system = "state",
-    period = "quarter"
+    start_date = "2026-01-01",
+    end_date = "2026-03-31",
+    fiscal_system = "state"
   )
 }
+
+params$start_date <- lubridate::ymd(
+  params$start_date
+  )
+params$end_date <- lubridate::ymd(
+  params$end_date
+  )
 
 # Load ETL output
 source(
@@ -44,23 +33,16 @@ source(
 
 # Run the function to load EPICC data
 epicc_data <- load_epicc_data()
-```
 
-```{r}
-#| label: filter-epicc-data
-
-period <- reporting_period(
-  date = params$report_date,
-  system = params$fiscal_system,
-  period = "quarter"
+# Build subsets
+epicc_subsets <- build_subsets(
+  full_data = epicc_data$epicc_full_data,
+  start_date = params$start_date,
+  end_date   = params$end_date,
+  fiscal_system = params$fiscal_system
 )
 
-start_date <- period$start
-end_date <- period$end
-
-epicc_full_data <- epicc_data$epicc_full_data |>
-  dplyr::filter(
-    enrollment_starting_date >= start_date,
-    enrollment_starting_date <= end_date
-  )
+epicc_initiated  <- epicc_subsets$initiated_within_period
+epicc_dismissed  <- epicc_subsets$dismissed_within_period
 ```
+
